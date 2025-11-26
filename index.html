@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Gebetan Lucu • Untukmu</title>
+  <style>
+body { background-image: url('data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/4QECRXhpZgAATU0AKgAAAAgACAEOAAIAAAALAAAAbgESAAMAAAABAAEAAAEaAAUAAAABAAAA'); background-size: cover; background-position: center; }
+
+    :root{ --bg:#fff7ea; --card:#fff; --accent:#ffb74d; --muted:#a07b4b }
+    *{box-sizing:border-box}
+    body{font-family:Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial; background:linear-gradient(180deg,#fdf3e6 0%, #fff 100%); margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+    .stage{width:960px;max-width:100%;display:grid;grid-template-columns:420px 1fr;gap:20px;align-items:center}
+
+    /* Card kiri: gambar utama */
+    .card{background:var(--card);border-radius:18px;padding:18px;box-shadow:0 10px 30px rgba(30,30,30,0.08);display:flex;flex-direction:column;align-items:center}
+    .canvas{width:360px;height:360px;display:flex;align-items:center;justify-content:center;position:relative;overflow:visible}
+    .canvas img{max-width:100%;max-height:100%;border-radius:14px;box-shadow:0 8px 20px rgba(0,0,0,0.12)}
+
+    /* animations */
+    @keyframes float {0%{transform:translateY(0)}50%{transform:translateY(-14px)}100%{transform:translateY(0)}}
+    @keyframes wobble {0%{transform:rotate(0)}25%{transform:rotate(6deg)}50%{transform:rotate(-6deg)}75%{transform:rotate(3deg)}100%{transform:rotate(0)}}
+    @keyframes drool {0%{height:0}70%{height:28px}100%{height:0}}
+
+    /* states for each image */
+    .state-1 img{animation:float 3s ease-in-out infinite}
+    .state-2 img{transform:rotate(-10deg);animation:wobble 1.6s ease-in-out infinite}
+    .state-3 img{transform:scale(1.03);} 
+
+    /* drool element */
+    .drool{position:absolute;left:46%;top:56%;width:8px;background:linear-gradient(180deg,#bde7ff,#8ec9ff);border-radius:8px;transform:translateX(-50%);opacity:0}
+    .show-drool{opacity:1;animation:drool 1.4s ease-in-out infinite}
+
+    /* kanan: controls */
+    .controls{background:linear-gradient(180deg,#fff9f2,#fff);padding:22px;border-radius:18px;box-shadow:0 8px 24px rgba(30,30,30,0.06)}
+    h1{font-size:20px;margin-bottom:6px;color:#7a4a1a}
+    p.lead{margin:0 0 12px 0;color:var(--muted)}
+
+    .buttons{display:flex;gap:10px;flex-wrap:wrap}
+    button{background:var(--accent);border:0;padding:10px 14px;border-radius:10px;color:#4a2b00;font-weight:600;cursor:pointer;box-shadow:0 6px 14px rgba(255,183,77,0.25)}
+    button.ghost{background:transparent;border:1px solid #ffd3a6}
+
+    .caption{margin-top:12px;font-size:18px;font-weight:700;color:#c05a00;text-align:center}
+
+    /* playful footer */
+    footer{margin-top:14px;font-size:13px;color:#8e6b45}
+
+    @media (max-width:820px){.stage{grid-template-columns:1fr;}.canvas{width:100%;height:auto}.controls{margin-top:20px}}
+
+/* tambahan responsive */
+@media (max-width:600px){body{padding:12px}.card{padding:14px}.canvas img{width:100%;height:auto}.buttons{flex-direction:column;width:100%}button{width:100%}}
+@media (min-width:1200px){.stage{max-width:1100px}.canvas{width:420px;height:420px}}
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <div class="card">
+      <div id="canvas" class="canvas state-1">
+        <!-- gambar 1: wajah imut -->
+        <img id="mainImg" src="pertama.jpg" alt="Gebetan imut">
+        <div id="drool" class="drool"></div>
+      </div>
+      <div class="caption" id="caption">Hai... kamu cantik hari ini 💛</div>
+      
+    </div>
+
+    <div class="controls">
+      <h1>jessika</h1>
+      <p>Pencet mainkan buat gerak ya jee</p>
+      <div class="buttons">
+        <button id="playBtn">Mainkan</button>
+        <button id="pauseBtn" class="ghost">Jeda</button>
+        <button id="resetBtn" class="ghost">Ulang</button>
+      
+      </div>
+
+      <div style="margin-top:12px">
+        <label style="font-size:13px;color:#7a4a1a">Durasi setiap adegan: </label>
+        <input id="duration" type="range" min="800" max="5000" step="200" value="1800" style="width:100%">
+      </div>
+
+      
+    </div>
+  </div>
+
+  <script>
+    // Paths to the three images bundled in the conversation developer assets
+    const images = [
+      'pertama.jpg',
+      'kedua.jpeg',
+      'terakhir.jpeg'
+    ];
+
+    const mainImg = document.getElementById('mainImg');
+    const canvas = document.getElementById('canvas');
+    const drool = document.getElementById('drool');
+    const caption = document.getElementById('caption');
+
+    const playBtn = document.getElementById('playBtn');
+    const pauseBtn = document.getElementById('pauseBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const kirimBtn = document.getElementById('kirimBtn');
+    const durationInput = document.getElementById('duration');
+
+    let state = 0; // 0..2
+    let playing = false;
+    let timer = null;
+
+    function setState(i){
+      state = i % 3;
+      canvas.className = 'canvas state-' + (state+1);
+      mainImg.src = images[state];
+
+      // caption & special effects per state
+      if(state === 0){
+        caption.textContent = 'Hai... jeje, kamu manis banget hari ini 💛';
+        drool.classList.remove('show-drool');
+      } else if(state === 1){
+        caption.textContent = 'jeje tidur ngorongg...';
+        // show drool
+        drool.classList.add('show-drool');
+      } else {
+        caption.textContent = 'jeje lom mandi sebulan......';
+        drool.classList.remove('show-drool');
+      }
+    }
+
+    function next(){
+      setState(state+1);
+    }
+
+    function play(){
+      if(playing) return;
+      playing = true;
+      playBtn.textContent = 'Sedang...' ;
+      advance();
+    }
+
+    function pause(){
+      playing = false;
+      playBtn.textContent = 'Mainkan';
+      if(timer) clearTimeout(timer);
+    }
+
+    function reset(){
+      pause();
+      setState(0);
+    }
+
+    function advance(){
+      const dur = parseInt(durationInput.value, 10);
+      timer = setTimeout(()=>{
+        next();
+        if(playing) advance();
+      }, dur);
+    }
+
+    // Buttons
+    playBtn.addEventListener('click', ()=>{
+      play();
+    });
+    pauseBtn.addEventListener('click', ()=>{
+      pause();
+    });
+    resetBtn.addEventListener('click', ()=>{
+      reset();
+    });
+
+    // kirim chat manis: contoh teks -> tampil alert (simulasi kirim)
+    
+
+    // keyboard support: space play/pause
+    window.addEventListener('keydown', (e)=>{
+      if(e.code === 'Space'){
+        e.preventDefault();
+        if(playing) pause(); else play();
+      }
+    });
+
+    // inisialisasi
+    setState(0);
+  </script>
+</body>
+</html>
